@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## [7.1.2] - 2026-11-29
+
+- fixed: with a background collection and a background playback or recording of opensesame-plugin-audio_low_latency (14.2.0 or later) at the same time, the protection of the background timing (the switch interval of 0.1 ms and, with the legacy backend, the replaced clock.sleep()) now stays until the last of them ends. Both plugins protect their background items in the same way, and now share it: before, the one that ended first could take it away from the other, or leave the switch interval at 0.1 ms after both had ended
+- changed: the shared state radboudbox_saved_switch_interval (new in 7.1.0) is gone; the switch interval from before the first background item is kept in background_timing_saved_switch_interval, shared with opensesame-plugin-audio_low_latency
+- readme: the protection of the background timing is shared with opensesame-plugin-audio_low_latency
+
 ## [7.1.1] - 2026-11-29
 
 - fixed: radboudbox_send_control with Detect Sound or Detect Voice while radboudbox_collect_buttons_bg_start collected buttons in the background could stop the experiment with "Collecting buttons in the background failed: device reports readiness to read but returned no data", or drop a press: its flush emptied the input while the background thread read it. During a background collection it no longer flushes the input (its thread reads the input empty anyway); otherwise it flushes as before
@@ -193,7 +199,8 @@ Final release for OpenSesame 3 API
 
 - First release
 
-[Unreleased]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.1.1...HEAD
+[Unreleased]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.1.2...HEAD
+[7.1.2]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.1.1...7.1.2
 [7.1.1]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.1.0...7.1.1
 [7.1.0]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.0.1...7.1.0
 [7.0.1]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.0.0...7.0.1

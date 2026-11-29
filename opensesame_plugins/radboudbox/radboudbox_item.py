@@ -22,7 +22,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
 __author__ = "Bob Rosbag"
 __license__ = "GPL-3.0-or-later"
 
-import sys
 import time
 
 from libopensesame.base_response_item import BaseResponseItem
@@ -31,70 +30,30 @@ from libopensesame.item import Item
 from libopensesame.oslogging import oslogger
 from openexp.keyboard import Keyboard
 
+from . import background_timing
+
 # Seconds that the background collection waits for the box per call, so
 # that a bg stop item ends it within this time
 STOP_POLL_TIME = 0.01
-# Switch interval (s) while a background collection runs. The thread that
-# reads the box needs the GIL to timestamp a button, and a main thread that
-# runs Python code keeps the GIL up to the switch interval (5 ms by default)
-BACKGROUND_SWITCH_INTERVAL = 0.0001
-# pygame's WORST_CLOCK_ACCURACY (ms, src_c/time.c), see _legacy_sleep()
-WORST_CLOCK_ACCURACY = 12
-
-
-def _legacy_sleep(ms):
-    """clock.sleep() of the legacy backend while a background collection
-    runs. The same as pygame.time.delay() (pygame 2.6.1 accurate_delay()):
-    SDL_Delay() for most of a sleep of 24 ms or more (pygame.time.wait(),
-    which releases the GIL), then a busy wait until the end. But the busy
-    wait is in Python, so that the thread that reads the box can take the
-    GIL after the switch interval: pygame's busy wait in C holds the GIL
-    for the whole sleep below 24 ms and for its last 2-13 ms above it.
-    """
-    import pygame
-    ticks = int(ms)
-    if ticks <= 0:
-        return
-    if not pygame.get_init():
-        # get_ticks() is 0 without SDL's timer
-        pygame.time.delay(ticks)
-        return
-    get_ticks = pygame.time.get_ticks
-    start = get_ticks()
-    if ticks >= WORST_CLOCK_ACCURACY:
-        delay = (ticks - 2) - (ticks % WORST_CLOCK_ACCURACY)
-        if delay >= WORST_CLOCK_ACCURACY:
-            pygame.time.wait(delay)
-    while get_ticks() - start < ticks:
-        pass
+# Holder name of the background collection in the timing protection that
+# it shares with other plugins (background_timing.py)
+TIMING_HOLDER = 'radboudbox'
 
 
 def start_background_timing(experiment):
     """Lets the main thread give up the GIL sooner while a background
     collection runs, so that the timestamps of its thread are not late:
     a smaller switch interval, and on the legacy backend a clock.sleep()
-    that doesn't hold the GIL. end_background_timing() undoes it.
+    that doesn't hold the GIL (background_timing.py). Shared with other
+    plugins' background items: end_background_timing() undoes it when the
+    last of them ends.
     """
-    if getattr(experiment, 'radboudbox_saved_switch_interval', None) is None:
-        experiment.radboudbox_saved_switch_interval = sys.getswitchinterval()
-    sys.setswitchinterval(BACKGROUND_SWITCH_INTERVAL)
-    clock = experiment._clock
-    # Only the legacy clock itself, not a sleep() that something else set
-    if type(clock).__module__ == 'openexp._clock.legacy' and \
-            'sleep' not in vars(clock):
-        clock.sleep = _legacy_sleep
+    background_timing.start_background_timing(experiment, TIMING_HOLDER)
 
 
 def end_background_timing(experiment):
-    """Restores what start_background_timing() changed."""
-    clock = experiment._clock
-    if vars(clock).get('sleep') is _legacy_sleep:
-        del clock.sleep
-    saved = getattr(experiment, 'radboudbox_saved_switch_interval', None)
-    if saved is None:
-        return
-    sys.setswitchinterval(saved)
-    experiment.radboudbox_saved_switch_interval = None
+    """Ends what start_background_timing() started."""
+    background_timing.end_background_timing(experiment, TIMING_HOLDER)
 
 
 class RadboudboxItem(Item):

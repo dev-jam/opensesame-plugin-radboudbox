@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 ## [Unreleased]
 
 - fixed: with garbage collection disabled (the default), OpenSesame collects garbage at the end of every sequence run, and that full collection holds Python's lock (the GIL) for about 20 ms (measured: 22 ms median, up to 37 ms), so a loop or sequence that ended during a background collection could still make its timestamps late. While a background collection runs, that collection now only collects the youngest objects (at most about 1 ms); after the last background item has ended the next sequence collects fully again. The same as opensesame-plugin-audio_low_latency 14.2.1, with which it is shared
+- readme: the garbage collection during a background collection
 
 ## [7.1.2] - 2026-11-29
 

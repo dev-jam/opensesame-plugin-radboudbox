@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [7.1.4] - 2026-11-29
 
 - changed: the error for a COM number of 10 or more on a port of an unknown box, and the warnings when the port settings can't be read (BITSI 2015 and 2018 on Windows: the registry key; BITSI 2015 on Linux: the latency timer), have the same layout as the port settings error: what is wrong or could not be read, the settings it should have, and where to check or set them (on Linux the commands to set the latency timer). Message text only
 - readme: the warnings when the port settings can't be read
@@ -209,7 +209,8 @@ Final release for OpenSesame 3 API
 
 - First release
 
-[Unreleased]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.1.3...HEAD
+[Unreleased]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.1.4...HEAD
+[7.1.4]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.1.3...7.1.4
 [7.1.3]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.1.2...7.1.3
 [7.1.2]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.1.1...7.1.2
 [7.1.1]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.1.0...7.1.1

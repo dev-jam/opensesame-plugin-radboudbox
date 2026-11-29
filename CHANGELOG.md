@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 ## [Unreleased]
 
 - fixed: the timestamps of radboudbox_collect_buttons_bg_start could be up to 20 ms late while the main thread ran Python code, e.g. a keyboard or mouse item or an inline script: the main thread kept Python's lock (the GIL) up to Python's switch interval of 5 ms, several times per button. While a background collection runs, the switch interval is now 0.1 ms; the bg wait or stop item restores it (also the end of the experiment)
+- fixed: with the legacy backend, the timestamps of radboudbox_collect_buttons_bg_start were late while a sketchpad or another item with a duration ran, because pygame's delay keeps the GIL in its busy wait (the whole duration below 24 ms, the last 2-13 ms above it): measured up to 6 ms with durations of 100 ms and a median of 20-170 ms, up to 1 s, with durations of 5-20 ms one after the other. While a background collection runs, the plugin replaces OpenSesame's legacy clock.sleep() by one with the same timing whose busy wait lets the thread in; the bg wait or stop item restores it
 
 ## [7.0.1] - 2026-11-20
 

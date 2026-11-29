@@ -71,9 +71,6 @@ FIFO_SETTING_DEFAULTS = {'ForceFifoEnable': 1, 'RxFIFO': 14, 'TxFIFO': 16}
 
 # Our lab setting for the buttonbox port on Windows: COM1-COM9
 COM_NUMBER_MAX = 9
-COM_NUMBER_FIX = ('Device Manager, Ports, {port}, Properties, Port '
-                  'Settings, Advanced, COM Port Number: a free number below '
-                  '10')
 
 # The error that lists the port settings of a box on Windows. OpenSesame
 # shows it as Markdown (and as text in the console): blank lines between
@@ -87,30 +84,51 @@ PORT_SETTINGS_MESSAGE = PORT_SETTINGS_CURRENT + (
     '    Device Manager > Ports (COM & LPT) > {device} > Port Settings > '
     'Advanced\n\n'
     '{fix}')
+# The lab settings of the ports, as the Device Manager shows them
+PORT_SETTINGS_COM = '    Port: COM3 (or another COM port below 10)'
+PORT_SETTINGS_2018 = (
+    PORT_SETTINGS_COM + '\n'
+    '    Use FIFO buffers: off\n'
+    '    Receive Buffer: Low (1)\n'
+    '    Transmit Buffer: Low (1)')
+PORT_SETTINGS_2015 = (
+    PORT_SETTINGS_COM + '\n'
+    '    Receive (Bytes): 64\n'
+    '    Transmit (Bytes): 64\n'
+    '    Latency Timer (msec): 1\n'
+    '    Minimum Read Timeout (msec): 0\n'
+    '    Minimum Write Timeout (msec): 0')
 PORT_SETTINGS_FIX_2018 = (
     'Set the following when incorrect, the order is important!\n\n'
     '1. First set "COM Port Number" to a COM port below 10.\n'
     '2. Then set both "Receive Buffer" and "Transmit Buffer" to "Low (1)", '
     'by moving the sliders all the way to the left.\n'
     '3. Finally, uncheck "Use FIFO buffers".\n\n'
-    'Now you should see:\n\n'
-    '    Port: COM3 (or another COM port below 10)\n'
-    '    Use FIFO buffers: off\n'
-    '    Receive Buffer: Low (1)\n'
-    '    Transmit Buffer: Low (1)')
+    'Now you should see:\n\n' + PORT_SETTINGS_2018)
 PORT_SETTINGS_FIX_2015 = (
-    'Set the following when incorrect:\n\n'
-    '    Port: COM3 (or another COM port below 10)\n'
-    '    Receive (Bytes): 64\n'
-    '    Transmit (Bytes): 64\n'
-    '    Latency Timer (msec): 1\n'
-    '    Minimum Read Timeout (msec): 0\n'
-    '    Minimum Write Timeout (msec): 0\n\n'
+    'Set the following when incorrect:\n\n' + PORT_SETTINGS_2015 + '\n\n'
     'Leave the other settings as they are.')
+# A port of an unknown box: only the COM number is known
+PORT_SETTINGS_FIX_COM = (
+    'Set "COM Port Number" to a free COM port below 10.\n\n'
+    'Now you should see:\n\n' + PORT_SETTINGS_COM)
+# The warning when the port settings can't be read from the registry
+PORT_SETTINGS_UNREAD = (
+    'Could not read the port settings of the Radboud Buttonbox on {port}: '
+    'its registry key was not found or could not be read, or several keys '
+    'have this port name and the connected box could not be told '
+    'apart.{why}\n\n'
+    'They should be:\n\n'
+    '{expected}\n\n'
+    'Please check them in:\n\n'
+    '    Device Manager > Ports (COM & LPT) > {device} > Port Settings > '
+    'Advanced')
+LATENCY_TIMER_WHY = (' With a latency timer above 1 ms, button presses can '
+                     'arrive up to 16 ms late.')
 
 # Linux: the latency timer of the BITSI 2015 is in sysfs, written by the
 # ftdi_sio driver; the chip starts at 16 ms when it is connected
-PORT_SETTINGS_MESSAGE_LINUX = PORT_SETTINGS_CURRENT + (
+PORT_SETTINGS_FIX_LINUX = (
     'Please run:\n\n'
     '    echo 1 | sudo tee {sysfs}\n\n'
     'This lasts until the box is disconnected. To set it permanently, add '
@@ -122,6 +140,13 @@ PORT_SETTINGS_MESSAGE_LINUX = PORT_SETTINGS_CURRENT + (
     'Now you should see:\n\n'
     '    cat {sysfs}\n'
     '    1')
+PORT_SETTINGS_MESSAGE_LINUX = PORT_SETTINGS_CURRENT + PORT_SETTINGS_FIX_LINUX
+# The warning when the latency timer can't be read from sysfs
+LATENCY_TIMER_UNREAD_LINUX = (
+    'Could not read the latency timer of the Radboud Buttonbox on {port} '
+    '({sysfs}).' + LATENCY_TIMER_WHY + '\n\n'
+    'It should be:\n\n'
+    '    Latency Timer (msec): 1\n\n' + PORT_SETTINGS_FIX_LINUX)
 
 # Linux: ModemManager probes a new cdc_acm port whose interface says it
 # takes modem (AT) commands (protocol 1-6), as the Teensy (BITSI 2018) does:
@@ -668,10 +693,14 @@ class RadboudboxInit(RadboudboxItem):
         self._log('latency_timer', latency)
         if latency is None:
             self._log('port_settings', None)
-            oslogger.warning(
-                f'Could not read the latency timer of the FTDI port {port} '
-                f'({where}): it should be {LATENCY_TIMER_MAX} ms, otherwise '
-                f'button presses can arrive up to 16 ms late')
+            if sys.platform.startswith('linux'):
+                oslogger.warning(LATENCY_TIMER_UNREAD_LINUX.format(
+                    port=info.device, sysfs=where))
+            else:
+                oslogger.warning(
+                    f'Could not read the latency timer of the FTDI port {port} '
+                    f'({where}): it should be {LATENCY_TIMER_MAX} ms, otherwise '
+                    f'button presses can arrive up to 16 ms late')
             return
         self._show_message(f'Latency timer of {port}: {latency} ms')
         # Only Linux has a value here (sysfs)
@@ -693,14 +722,9 @@ class RadboudboxInit(RadboudboxItem):
         self.experiment.radboudbox_latency_timer = latency
         device = device_manager_name(info, 'USB Serial Port')
         if ftdi is None:
-            oslogger.warning(
-                f'Could not read the settings of the FTDI port {port} from '
-                f'the registry: its key was not found or could not be read, '
-                f'or several keys have this port name and the connected box '
-                f'could not be told apart. The latency timer should be '
-                f'{LATENCY_TIMER_MAX} ms, otherwise button presses can arrive '
-                f'up to 16 ms late (Device Manager > Ports (COM & LPT) > '
-                f'{device} > Port Settings > Advanced)')
+            oslogger.warning(PORT_SETTINGS_UNREAD.format(
+                port=info.device, why=LATENCY_TIMER_WHY,
+                expected=PORT_SETTINGS_2015, device=device))
         else:
             self._show_message(f'FTDI settings of {port}: {ftdi}')
         settings = [self._port_row(info)]
@@ -730,14 +754,9 @@ class RadboudboxInit(RadboudboxItem):
         self.experiment.radboudbox_fifo_settings = fifo
         device = device_manager_name(info, 'USB Serial Device')
         if fifo is None:
-            oslogger.warning(
-                f'Could not read the FIFO settings of the Radboud Buttonbox '
-                f'port {port}: its registry key was not found or could not '
-                f'be read, or several keys have this port name and the '
-                f'connected box could not be told apart. They should be: '
-                f'Use FIFO buffers off, Receive Buffer and Transmit Buffer '
-                f'Low (1) (Device Manager > Ports (COM & LPT) > {device} > '
-                f'Port Settings > Advanced)')
+            oslogger.warning(PORT_SETTINGS_UNREAD.format(
+                port=info.device, why='', expected=PORT_SETTINGS_2018,
+                device=device))
         else:
             self._show_message(f'FIFO settings of {port}: {fifo}')
         settings = [self._port_row(info)]
@@ -774,9 +793,9 @@ class RadboudboxInit(RadboudboxItem):
             return
         self._log('port_settings', 'incorrect')
         name = f'COM{number}'
-        self._wrong_port_settings(
-            f'The Radboud Buttonbox is on port {name}: the COM number must '
-            f'be below 10. {COM_NUMBER_FIX.format(port=name)}')
+        self._wrong_port_settings(PORT_SETTINGS_MESSAGE.format(
+            port=name, current=port_settings_lines([('Port', name, False)]),
+            device=f'the device on {name}', fix=PORT_SETTINGS_FIX_COM))
 
     def _find_port(self, ports):
         """Chooses a port from rusocsci's list of USB serial devices (the

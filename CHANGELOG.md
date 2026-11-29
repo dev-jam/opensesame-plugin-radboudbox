@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
 ## [7.1.2] - 2026-11-29
 
 - fixed: with a background collection and a background playback or recording of opensesame-plugin-audio_low_latency (14.2.0 or later) at the same time, the protection of the background timing (the switch interval of 0.1 ms and, with the legacy backend, the replaced clock.sleep()) now stays until the last of them ends. Both plugins protect their background items in the same way, and now share it: before, the one that ended first could take it away from the other, or leave the switch interval at 0.1 ms after both had ended

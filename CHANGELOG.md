@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## [7.1.0] - 2026-11-29
+
+- fixed: the timestamps of radboudbox_collect_buttons_bg_start could be up to 20 ms late while the main thread ran Python code, e.g. a keyboard or mouse item or an inline script: the main thread kept Python's lock (the GIL) up to Python's switch interval of 5 ms, several times per button. While a background collection runs, the switch interval is now 0.1 ms; the bg wait or stop item restores it (also the end of the experiment)
+- fixed: with the legacy backend, the timestamps of radboudbox_collect_buttons_bg_start were late while a sketchpad or another item with a duration ran, because pygame's delay keeps the GIL in its busy wait (the whole duration below 24 ms, the last 2-13 ms above it): measured up to 6 ms with durations of 100 ms and a median of 20-170 ms, up to 1 s, with durations of 5-20 ms one after the other. While a background collection runs, the plugin replaces OpenSesame's legacy clock.sleep() by one with the same timing whose busy wait lets the thread in; the bg wait or stop item restores it
+- fixed: radboudbox_collect_buttons_bg_start dropped the presses that came between its onset and the moment its thread flushed the input (measured: 0.2-0.3 ms after the onset, up to about 1 ms); the input is now flushed right before the onset
+- changed: radboudbox_collect_buttons_bg_start no longer waits 1 ms after starting its thread: the next item starts about 1 ms earlier
+- readme: timing of the background items: what the plugin changes while a background collection runs, and what still delays its timestamps
+
 ## [7.0.1] - 2026-11-20
 
 - fixed: in dummy mode, a background collection that no radboudbox_collect_buttons_bg_wait or _bg_stop item ended gave no warning at the end of the experiment; it now gives the same warning as with the box
@@ -180,7 +188,8 @@ Final release for OpenSesame 3 API
 
 - First release
 
-[Unreleased]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.0.1...HEAD
+[Unreleased]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.1.0...HEAD
+[7.1.0]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.0.1...7.1.0
 [7.0.1]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.0.0...7.0.1
 [7.0.0]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/6.0.0...7.0.0
 [6.0.0]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/5.4.3...6.0.0

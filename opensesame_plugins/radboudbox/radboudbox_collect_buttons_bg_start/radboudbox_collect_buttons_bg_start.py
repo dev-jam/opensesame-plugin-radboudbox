@@ -25,7 +25,8 @@ __license__ = "GPL-3.0-or-later"
 import threading
 
 from libopensesame.exceptions import OSException
-from ..radboudbox_item import RadboudboxResponseItem
+from ..radboudbox_item import (RadboudboxResponseItem,
+                               start_background_timing)
 
 
 class RadboudboxCollectButtonsBgStart(RadboudboxResponseItem):
@@ -40,10 +41,10 @@ class RadboudboxCollectButtonsBgStart(RadboudboxResponseItem):
 
     def run(self):
         self._check_wait()
-        self._t0 = self.set_item_onset()
         # Collects without end: only a bg stop item ends it
         infinite = self._number_of_responses is None and self._timeout is None
         if self.dummy_mode:
+            self._t0 = self.set_item_onset()
             # The keyboard can't be read in a thread: collect the response now
             self.experiment.radboudbox_get_buttons = True
             self.experiment.radboudbox_get_buttons_infinite = int(infinite)
@@ -55,6 +56,16 @@ class RadboudboxCollectButtonsBgStart(RadboudboxResponseItem):
             self._collect_dummy_response()
             return
         self._wait_until_unlocked()
+        # Flushed here, before the onset, not by the thread: presses between
+        # the onset and the thread's flush would be lost
+        try:
+            self.experiment.radboudbox.clearEvents()
+        except Exception as e:
+            # Before, the thread's flush failed and the wait or stop item
+            # raised it
+            raise OSException(f'Could not flush the input of the Radboud '
+                              f'Buttonbox: {e}') from e
+        self._t0 = self.set_item_onset()
         self.experiment.radboudbox_get_buttons_infinite = int(infinite)
         self._show_message('Start collecting buttons')
         started = threading.Event()
@@ -66,16 +77,15 @@ class RadboudboxCollectButtonsBgStart(RadboudboxResponseItem):
         self.experiment.radboudbox_get_buttons_error = None
         self.experiment.radboudbox_get_buttons_locked = 1
         self.experiment.radboudbox_get_buttons = True
+        start_background_timing(self.experiment)
         thread.start()
         started.wait()
-        # Compensates for the initialization of the buttonbox
-        self.clock.sleep(1)
 
     def _wait_buttons_in_background(self, started, stop_event):
         self.experiment.radboudbox_get_buttons_thread_running = 1
         started.set()
         try:
-            self._wait_buttons(stop_event)
+            self._wait_buttons(stop_event, flush=False)
         except Exception as e:
             # Raised by the wait or stop item
             self.experiment.radboudbox_get_buttons_error = e

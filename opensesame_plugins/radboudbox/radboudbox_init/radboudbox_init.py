@@ -28,7 +28,7 @@ import sys
 
 from libopensesame.exceptions import OSException
 from libopensesame.oslogging import oslogger
-from ..radboudbox_item import RadboudboxItem
+from ..radboudbox_item import RadboudboxItem, end_background_timing
 
 # USB vendor ids of the boards in the buttonboxes: FTDI (USB UART of the
 # Arduino Duemilanove, BITSI 2015), Arduino and Teensy (BITSI 2018)
@@ -475,6 +475,7 @@ class RadboudboxInit(RadboudboxItem):
             self._show_message("No active radboudbox")
             return
         self._stop_background_collection()
+        end_background_timing(self.experiment)
         try:
             self.experiment.radboudbox.clearEvents()
             self.experiment.radboudbox.close()

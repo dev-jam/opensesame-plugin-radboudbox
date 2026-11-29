@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
 ## [7.1.1] - 2026-11-29
 
 - fixed: radboudbox_send_control with Detect Sound or Detect Voice while radboudbox_collect_buttons_bg_start collected buttons in the background could stop the experiment with "Collecting buttons in the background failed: device reports readiness to read but returned no data", or drop a press: its flush emptied the input while the background thread read it. During a background collection it no longer flushes the input (its thread reads the input empty anyway); otherwise it flushes as before

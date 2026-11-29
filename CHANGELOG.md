@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 - fixed: with a background collection and a background playback or recording of opensesame-plugin-audio_low_latency (14.2.0 or later) at the same time, the protection of the background timing (the switch interval of 0.1 ms and, with the legacy backend, the replaced clock.sleep()) now stays until the last of them ends. Both plugins protect their background items in the same way, and now share it: before, the one that ended first could take it away from the other, or leave the switch interval at 0.1 ms after both had ended
 - changed: the shared state radboudbox_saved_switch_interval (new in 7.1.0) is gone; the switch interval from before the first background item is kept in background_timing_saved_switch_interval, shared with opensesame-plugin-audio_low_latency
+- readme: the protection of the background timing is shared with opensesame-plugin-audio_low_latency
 
 ## [7.1.1] - 2026-11-29
 

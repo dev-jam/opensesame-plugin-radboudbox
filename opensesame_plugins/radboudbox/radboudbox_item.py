@@ -22,6 +22,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 __author__ = "Bob Rosbag"
 __license__ = "GPL-3.0-or-later"
 
+import sys
 import time
 
 from libopensesame.base_response_item import BaseResponseItem
@@ -33,6 +34,29 @@ from openexp.keyboard import Keyboard
 # Seconds that the background collection waits for the box per call, so
 # that a bg stop item ends it within this time
 STOP_POLL_TIME = 0.01
+# Switch interval (s) while a background collection runs. The thread that
+# reads the box needs the GIL to timestamp a button, and a main thread that
+# runs Python code keeps the GIL up to the switch interval (5 ms by default)
+BACKGROUND_SWITCH_INTERVAL = 0.0001
+
+
+def start_background_timing(experiment):
+    """Lets the main thread give up the GIL sooner while a background
+    collection runs, so that the timestamps of its thread are not late.
+    end_background_timing() undoes it.
+    """
+    if getattr(experiment, 'radboudbox_saved_switch_interval', None) is None:
+        experiment.radboudbox_saved_switch_interval = sys.getswitchinterval()
+    sys.setswitchinterval(BACKGROUND_SWITCH_INTERVAL)
+
+
+def end_background_timing(experiment):
+    """Restores what start_background_timing() changed."""
+    saved = getattr(experiment, 'radboudbox_saved_switch_interval', None)
+    if saved is None:
+        return
+    sys.setswitchinterval(saved)
+    experiment.radboudbox_saved_switch_interval = None
 
 
 class RadboudboxItem(Item):
@@ -287,6 +311,7 @@ class RadboudboxBackgroundControlItem(RadboudboxItem):
                 self.experiment.radboudbox_get_buttons_stop_event.set()
             self.experiment.radboudbox_get_buttons_thread.join()
             self.experiment.radboudbox_get_buttons_thread_running = 0
+            end_background_timing(self.experiment)
         self.experiment.radboudbox_get_buttons = False
         error = getattr(self.experiment, 'radboudbox_get_buttons_error', None)
         if error is not None:

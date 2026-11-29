@@ -25,7 +25,8 @@ __license__ = "GPL-3.0-or-later"
 import threading
 
 from libopensesame.exceptions import OSException
-from ..radboudbox_item import RadboudboxResponseItem
+from ..radboudbox_item import (RadboudboxResponseItem,
+                               start_background_timing)
 
 
 class RadboudboxCollectButtonsBgStart(RadboudboxResponseItem):
@@ -66,6 +67,7 @@ class RadboudboxCollectButtonsBgStart(RadboudboxResponseItem):
         self.experiment.radboudbox_get_buttons_error = None
         self.experiment.radboudbox_get_buttons_locked = 1
         self.experiment.radboudbox_get_buttons = True
+        start_background_timing(self.experiment)
         thread.start()
         started.wait()
         # Compensates for the initialization of the buttonbox

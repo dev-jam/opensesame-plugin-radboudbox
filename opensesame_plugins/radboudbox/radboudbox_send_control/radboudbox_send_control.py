@@ -92,6 +92,12 @@ class RadboudboxSendControl(RadboudboxItem):
     def run(self):
         command_list = CMD_DICT[self.command]
         value_list = [ord(item) for item in command_list]
+        # During a background collection its thread reads the input empty
+        # anyway; a flush would only hit a byte it is reading: pyserial then
+        # raises "device reports readiness to read but returned no data" in
+        # the thread, or the byte is lost
+        flush = self.command in FLUSH_LIST and \
+            not self.experiment.radboudbox_get_buttons_locked
         if self.command in VALUE_LIST:
             # The value may be set by an earlier item
             value = self.var.command_value
@@ -114,7 +120,7 @@ class RadboudboxSendControl(RadboudboxItem):
                         f"buttons in the background: put it after "
                         f"`radboudbox_collect_buttons_bg_wait`")
                 self.experiment.radboudbox.clearEvents()
-            if self.command in FLUSH_LIST:
+            if flush:
                 self.experiment.radboudbox.clearEvents()
             for value in value_list:
                 self.experiment.radboudbox.send(value)
@@ -122,7 +128,7 @@ class RadboudboxSendControl(RadboudboxItem):
         if self.dummy_mode:
             self._show_message(f'Dummy mode enabled, NOT sending command: {command_list}')
         else:
-            if self.command in FLUSH_LIST:
+            if flush:
                 self._show_message('Flushed events')
             self._show_message(f'Sent command: {command_list}')
         if self.command in ANALOG_IN_LIST:

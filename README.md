@@ -118,7 +118,7 @@ The sources of the 2014 and 2018 firmware, for the Duemilanove and the Teensy, a
 | Command | Sends | 2015, fw 2014 | 2015, fw 2015-11-18 | 2015, fw 2018 | 2018 Teensy | Notes |
 |---|---|---|---|---|---|---|
 | Calibrate Sound / Voice | `C S` / `C V` | yes | not tested | yes | yes | the item waits 1000 ms: be silent |
-| Detect Sound / Voice | `D S` / `D V` | yes | not tested | yes | yes | the box sends `S` / `V` once; collect it with radboudbox_collect_buttons_fg or radboudbox_collect_buttons_bg_start (allowed response `S` or `V`) |
+| Detect Sound / Voice | `D S` / `D V` | yes | not tested | yes | yes | the box sends `S` / `V` once; collect it with radboudbox_collect_buttons_fg or radboudbox_collect_buttons_bg_start (allowed response `S` or `V`). The command flushes the input of the box first, except while radboudbox_collect_buttons_bg_start collects in the background: its thread reads the input anyway |
 | Marker Out | `M` value | yes | yes (tested) | yes | yes | the output keeps the value until the next marker |
 | Pulse Out | `P` value | no | yes (tested) | yes | yes | value for the pulse time, then 0 (default 100 ms) |
 | Pulse Time | `X` ms | no | yes (tested) | yes | yes | pulse time of Pulse Out, 0-255 ms |

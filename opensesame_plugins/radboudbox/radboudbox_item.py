@@ -268,10 +268,10 @@ class RadboudboxResponseItem(RadboudboxItem, BaseResponseItem):
                     '`radboudbox_collect_buttons_bg_stop` item first')
             self.experiment.radboudbox_get_buttons_thread.join()
 
-    def _wait_buttons(self, stop_event=None):
+    def _wait_buttons(self, stop_event=None, flush=True):
         """Waits for the buttons and processes the responses. The box
         sends every press and release; the timestamp of each is the moment
-        it is read. Only the first wait flushes the input. With a
+        it is read. With flush, the first wait flushes the input. With a
         stop_event (background), the wait ends when it is set.
         """
         if self._timeout is None:
@@ -282,7 +282,7 @@ class RadboudboxResponseItem(RadboudboxItem, BaseResponseItem):
             lambda timeout, flush: self._wait_stoppable(timeout, flush,
                                                         stop_event)
         self._collect_responses(
-            lambda: wait(timeout, flush=True),
+            lambda: wait(timeout, flush=flush),
             lambda remaining: wait(
                 float('inf') if remaining is None else remaining / 1000,
                 flush=False))

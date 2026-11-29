@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
 ## [7.1.0] - 2026-11-29
 
 - fixed: the timestamps of radboudbox_collect_buttons_bg_start could be up to 20 ms late while the main thread ran Python code, e.g. a keyboard or mouse item or an inline script: the main thread kept Python's lock (the GIL) up to Python's switch interval of 5 ms, several times per button. While a background collection runs, the switch interval is now 0.1 ms; the bg wait or stop item restores it (also the end of the experiment)

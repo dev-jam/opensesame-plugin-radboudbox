@@ -52,9 +52,11 @@ class Debouncer:
     def __init__(self, time):
         self.time = time
         # Per button: the time of its last change, and the change that is
-        # held: (character, time, wanted)
+        # held: (character, time, number, wanted). The number keeps the order
+        # of changes that have the same time
         self._last = {}
         self._held = {}
+        self._number = 0
         # Certain changes that take() did not return yet
         self._certain = []
 
@@ -63,9 +65,11 @@ class Debouncer:
         bounce, which is dropped.
         """
         button = character.upper()
+        self._number += 1
+        change = character, t, self._number
         if button not in BUTTONS:
             # The sound and voice key
-            self._certain.append((character, t))
+            self._certain.append(change)
             return False
         held = self._held.pop(button, None)
         last = self._last.get(button)
@@ -75,15 +79,15 @@ class Debouncer:
                 return True
             self._confirm(held)
         if last is not None and t - last < self.time:
-            self._held[button] = character, t, True
+            self._held[button] = *change, True
         else:
-            self._certain.append((character, t))
+            self._certain.append(change)
         return False
 
     def _confirm(self, held):
-        character, t, wanted = held
+        *change, wanted = held
         if wanted:
-            self._certain.append((character, t))
+            self._certain.append(tuple(change))
 
     def take(self, now):
         """Returns the changes that are certain now, [(character, time)] in
@@ -93,10 +97,11 @@ class Debouncer:
             if now - held[1] >= self.time:
                 del self._held[button]
                 self._confirm(held)
-        self._certain.sort(key=lambda change: change[1])
-        first = min((t for _, t, _ in self._held.values()),
-                    default=float('inf'))
-        ready = [change for change in self._certain if change[1] <= first]
+        self._certain.sort(key=lambda change: change[1:])
+        first = min((held[1:3] for held in self._held.values()),
+                    default=(float('inf'),))
+        ready = [(character, t) for character, t, number in self._certain
+                 if (t, number) < first]
         del self._certain[:len(ready)]
         return ready
 
@@ -104,12 +109,12 @@ class Debouncer:
         """When the next change that is held is certain, or None."""
         if not self._held:
             return None
-        return min(t for _, t, _ in self._held.values()) + self.time
+        return min(held[1] for held in self._held.values()) + self.time
 
     def discard(self):
         """Drops the changes until now. Their bounces that come later are
         still recognised.
         """
         self._certain.clear()
-        for button, (character, t, _) in self._held.items():
-            self._held[button] = character, t, False
+        for button, held in self._held.items():
+            self._held[button] = *held[:3], False

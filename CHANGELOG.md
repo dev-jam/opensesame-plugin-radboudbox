@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [7.3.0] - 2026-12-27
 
 - added: *Debounce time* of the init item: drops the bounces of a button within this time (ms), also when they come after the item that took the press. The default is 10, also in experiments that were made with an earlier version; 0 is off, as before. With a debounce time, the variable bounces_[item name] of the collect buttons items is the number of bounces that were dropped
 - fixed: an experiment that started at the moment that a BITSI 2018 was just back after its restart could still stop with "Could not open port": init now tries again for up to 2 s
@@ -225,7 +225,8 @@ Final release for OpenSesame 3 API
 
 - First release
 
-[Unreleased]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.2.0...HEAD
+[Unreleased]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.3.0...HEAD
+[7.3.0]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.2.0...7.3.0
 [7.2.0]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.1.4...7.2.0
 [7.1.4]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.1.3...7.1.4
 [7.1.3]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.1.2...7.1.3

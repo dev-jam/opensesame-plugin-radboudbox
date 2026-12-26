@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [7.2.0] - 2026-12-26
 
 - fixed: an experiment that started just after another one could stop with "Could not find the Radboud Buttonbox", "Could not open port" or "Could not access the Radboud Buttonbox": a BITSI 2018 restarts 0.6 s after its port was closed, and is then gone for 0.4 s. Init now waits up to 2 s for the box, and opens it again when it goes away while it is opened
 - fixed: with a radboudbox_collect_buttons_bg_wait or radboudbox_collect_buttons_bg_stop item at the start of the next cycle of a loop (e.g. with run if), a button stopped the experiment with "Collecting buttons in the background failed: unsupported operand type(s) for -: 'float' and 'NoneType'", because the start item had been prepared for its next run already. Each registration now keeps the onset, the correct response and the other settings of its own run
@@ -219,7 +219,8 @@ Final release for OpenSesame 3 API
 
 - First release
 
-[Unreleased]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.1.4...HEAD
+[Unreleased]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.2.0...HEAD
+[7.2.0]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.1.4...7.2.0
 [7.1.4]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.1.3...7.1.4
 [7.1.3]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.1.2...7.1.3
 [7.1.2]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.1.1...7.1.2

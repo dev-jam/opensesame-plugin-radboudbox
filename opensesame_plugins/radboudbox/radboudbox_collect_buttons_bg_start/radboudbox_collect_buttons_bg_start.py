@@ -60,7 +60,7 @@ class RadboudboxCollectButtonsBgStart(RadboudboxResponseItem):
         # Flushed here, before the onset, not by the thread: presses between
         # the onset and the thread's flush would be lost
         try:
-            self.experiment.radboudbox.clearEvents()
+            self._flush_input()
         except Exception as e:
             # Before, the thread's flush failed and the wait or stop item
             # raised it

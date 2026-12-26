@@ -29,6 +29,9 @@ import time
 
 from libopensesame.exceptions import OSException
 from libopensesame.oslogging import oslogger
+from ..button_reader import ButtonReader
+from ..debounce import (DEBOUNCE_TIME_DEFAULT, DEBOUNCE_TIME_MAX,
+                        is_debounce_time)
 from ..radboudbox_item import RadboudboxItem, end_background_timing
 
 # (s) a BITSI 2018 restarts 0.6 s after its port was closed, e.g. by the
@@ -37,6 +40,8 @@ GONE_TIMEOUT = 2
 GONE_INTERVAL = 0.05
 # When the box goes away just while it is opened
 OPEN_ATTEMPTS = 3
+# (s) between attempts to open a port that is there, but can't be opened
+OPEN_INTERVAL = 0.2
 
 # USB vendor ids of the boards in the buttonboxes: FTDI (USB UART of the
 # Arduino Duemilanove, BITSI 2015), Arduino and Teensy (BITSI 2018)
@@ -538,6 +543,10 @@ def read_fifo_settings_windows(info):
     return settings
 
 
+class _NotOpened(Exception):
+    """The port is there, but could not be opened."""
+
+
 class RadboudboxInit(RadboudboxItem):
 
     def reset(self):
@@ -546,6 +555,7 @@ class RadboudboxInit(RadboudboxItem):
         self.var.id = 'autodetect'
         self.var.port = 'autodetect'
         self.var.extended_mode = 'yes'
+        self.var.debounce_time = DEBOUNCE_TIME_DEFAULT
         self.var.wrong_port_settings = 'error'
 
     def prepare(self):
@@ -559,6 +569,9 @@ class RadboudboxInit(RadboudboxItem):
                 self._stop_background_collection)
             return
         self.experiment.radboudbox = self._open()
+        if self.debounce_time:
+            self.experiment.radboudbox_button_reader = ButtonReader(
+                self.experiment.radboudbox, self.clock, self.debounce_time)
         self.clock.sleep(4000)
         self.experiment.cleanup_functions.append(self.close)
 
@@ -619,19 +632,28 @@ class RadboudboxInit(RadboudboxItem):
             time.sleep(GONE_INTERVAL)
 
     def _open(self):
-        for _ in range(OPEN_ATTEMPTS - 1):
+        attempts = 0
+        end = None
+        while True:
             try:
                 return self._open_port()
             except ConnectionError as e:
+                attempts += 1
+                if attempts == OPEN_ATTEMPTS:
+                    raise OSException(str(e)) from e
                 oslogger.debug(f'Opening the box again: {e}')
-        try:
-            return self._open_port()
-        except ConnectionError as e:
-            raise OSException(str(e)) from e
+            except _NotOpened as e:
+                # A box that is just back after its restart can't be opened
+                # yet for a moment
+                if end is None:
+                    end = time.monotonic() + GONE_TIMEOUT
+                elif time.monotonic() > end:
+                    raise OSException(str(e)) from e
+                time.sleep(OPEN_INTERVAL)
 
     def _open_port(self):
         """Opens the box and checks it. Raises a ConnectionError when the box
-        goes away meanwhile.
+        goes away meanwhile, and _NotOpened when it can't be opened.
         """
         try:
             from rusocsci import buttonbox, extended, utils
@@ -662,10 +684,10 @@ class RadboudboxInit(RadboudboxItem):
         # rusocsci logs the reason and doesn't raise an exception
         if radboudbox._device is None:
             if is_inactive_port(port):
-                raise OSException(PORT_NOT_ACTIVE.format(port=port))
-            raise OSException(f'Could not open port {port} of the Radboud '
-                              f'Buttonbox, see the log for the reason. Serial '
-                              f'ports of this computer: {serial_ports()}')
+                raise _NotOpened(PORT_NOT_ACTIVE.format(port=port))
+            raise _NotOpened(f'Could not open port {port} of the Radboud '
+                             f'Buttonbox, see the log for the reason. Serial '
+                             f'ports of this computer: {serial_ports()}')
         id_string = id_strings[0] if id_strings else None
         self.experiment.radboudbox_id_string = id_string
         self._log('id_string', id_string)
@@ -972,6 +994,11 @@ class RadboudboxInit(RadboudboxItem):
             raise OSException(f"Wrong port settings should be 'error' or "
                               f"'warning', not '{wrong_port_settings}'")
         self.wrong_port_settings = wrong_port_settings
+        self.debounce_time = self.var.debounce_time
+        if not is_debounce_time(self.debounce_time):
+            raise OSException(f"Debounce time should be a number from 0 (off) "
+                              f"to {DEBOUNCE_TIME_MAX} ms, not "
+                              f"'{self.debounce_time}'")
         self.dummy_mode = dummy_mode == 'yes'
         self.extended_mode = extended_mode == 'yes'
         self.verbose = verbose == 'yes'
@@ -983,6 +1010,8 @@ class RadboudboxInit(RadboudboxItem):
         self.experiment.radboudbox_get_buttons = None
         # 1 while a bg start item collects without end (only bg stop ends it)
         self.experiment.radboudbox_get_buttons_infinite = 0
+        # The ButtonReader, when there is a debounce time
+        self.experiment.radboudbox_button_reader = None
         self.experiment.radboudbox_id_string = None
         self.experiment.radboudbox_latency_timer = None
         self.experiment.radboudbox_fifo_settings = None

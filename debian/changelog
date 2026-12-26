@@ -1,3 +1,9 @@
+opensesame-plugin-radboudbox (7.2.0-1) trixie; urgency=medium
+
+  * New upstream release.
+
+ -- Bob Rosbag <debian@bobrosbag.nl>  Sat, 26 Dec 2026 08:51:55 +0100
+
 opensesame-plugin-radboudbox (7.1.4-1) trixie; urgency=medium
 
   * New upstream release.

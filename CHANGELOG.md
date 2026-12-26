@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## [7.2.0] - 2026-12-26
+
+- fixed: an experiment that started just after another one could stop with "Could not find the Radboud Buttonbox", "Could not open port" or "Could not access the Radboud Buttonbox": a BITSI 2018 restarts 0.6 s after its port was closed, and is then gone for 0.4 s. Init now waits up to 2 s for the box, and opens it again when it goes away while it is opened
+- fixed: with a radboudbox_collect_buttons_bg_wait or radboudbox_collect_buttons_bg_stop item at the start of the next cycle of a loop (e.g. with run if), a button stopped the experiment with "Collecting buttons in the background failed: unsupported operand type(s) for -: 'float' and 'NoneType'", because the start item had been prepared for its next run already. Each registration now keeps the onset, the correct response and the other settings of its own run
+- changed: in dummy mode with empty *Allowed responses*, only the keys A to H, S and V are responses, as the box sends only these; before, any key was
+- changed: on Windows, two devices with the same COM port number are an error, and so is a box whose COM port number was changed while its port doesn't exist yet under the new number (disconnect and connect the box, or restart the computer); before, the second one only gave "Could not open port"
+- changed: the error for a port that can't be opened lists the serial ports of the computer
+- changed: the note in the init item says where to put it, instead of that an init item is needed
+- readme: two boxes on one computer, Escape while an item waits for the box, services on Windows
+
 ## [7.1.4] - 2026-11-29
 
 - changed: the error for a COM number of 10 or more on a port of an unknown box, and the warnings when the port settings can't be read (BITSI 2015 and 2018 on Windows: the registry key; BITSI 2015 on Linux: the latency timer), have the same layout as the port settings error: what is wrong or could not be read, the settings it should have, and where to check or set them (on Linux the commands to set the latency timer). Message text only
@@ -209,7 +219,8 @@ Final release for OpenSesame 3 API
 
 - First release
 
-[Unreleased]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.1.4...HEAD
+[Unreleased]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.2.0...HEAD
+[7.2.0]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.1.4...7.2.0
 [7.1.4]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.1.3...7.1.4
 [7.1.3]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.1.2...7.1.3
 [7.1.2]: https://github.com/dev-jam/opensesame-plugin-radboudbox/compare/7.1.1...7.1.2

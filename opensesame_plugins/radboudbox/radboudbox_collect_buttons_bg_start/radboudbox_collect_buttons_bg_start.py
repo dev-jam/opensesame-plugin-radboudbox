@@ -22,6 +22,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 __author__ = "Bob Rosbag"
 __license__ = "GPL-3.0-or-later"
 
+import copy
 import threading
 
 from libopensesame.exceptions import OSException
@@ -70,8 +71,11 @@ class RadboudboxCollectButtonsBgStart(RadboudboxResponseItem):
         self._show_message('Start collecting buttons')
         started = threading.Event()
         stop_event = threading.Event()
-        thread = threading.Thread(target=self._wait_buttons_in_background,
-                                  args=(started, stop_event))
+        # On a copy: when the wait or stop item comes in the next cycle of a
+        # loop, this item is prepared for its next run while the thread runs
+        thread = threading.Thread(
+            target=copy.copy(self)._wait_buttons_in_background,
+            args=(started, stop_event))
         self.experiment.radboudbox_get_buttons_stop_event = stop_event
         self.experiment.radboudbox_get_buttons_thread = thread
         self.experiment.radboudbox_get_buttons_error = None

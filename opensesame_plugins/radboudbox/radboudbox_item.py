@@ -35,6 +35,8 @@ from . import background_timing
 # Seconds that the background collection waits for the box per call, so
 # that a bg stop item ends it within this time
 STOP_POLL_TIME = 0.01
+# What the box sends: presses, releases, sound key and voice key
+RESPONSES = 'ABCDEFGHabcdefghSV'
 # Holder name of the background collection in the timing protection that
 # it shares with other plugins (background_timing.py)
 TIMING_HOLDER = 'radboudbox'
@@ -125,8 +127,9 @@ class RadboudboxResponseItem(RadboudboxItem, BaseResponseItem):
 
     def prepare_response_func(self):
         if self.dummy_mode:
-            self._keyboard = Keyboard(self.experiment,
-                                      keylist=self._allowed_responses,
+            # Without allowed responses the box sends only these
+            self._keys = self._allowed_responses or list(RESPONSES)
+            self._keyboard = Keyboard(self.experiment, keylist=self._keys,
                                       timeout=self._timeout)
             return self._keyboard.get_key
 
@@ -171,7 +174,7 @@ class RadboudboxResponseItem(RadboudboxItem, BaseResponseItem):
         self._keyboard.flush()
         self._collect_responses(self._collect_response,
                                 lambda remaining: self._keyboard.get_key(
-                                    keylist=self._allowed_responses,
+                                    keylist=self._keys,
                                     timeout=remaining))
 
     def _collect_responses(self, wait_first, wait_next):

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+- fixed: an experiment that started just after another one could stop with "Could not find the Radboud Buttonbox", "Could not open port" or "Could not access the Radboud Buttonbox": a BITSI 2018 restarts 0.6 s after its port was closed, and is then gone for 0.4 s. Init now waits up to 2 s for the box, and opens it again when it goes away while it is opened
+
 ## [7.1.4] - 2026-11-29
 
 - changed: the error for a COM number of 10 or more on a port of an unknown box, and the warnings when the port settings can't be read (BITSI 2015 and 2018 on Windows: the registry key; BITSI 2015 on Linux: the latency timer), have the same layout as the port settings error: what is wrong or could not be read, the settings it should have, and where to check or set them (on Linux the commands to set the latency timer). Message text only

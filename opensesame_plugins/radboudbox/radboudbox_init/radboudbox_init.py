@@ -25,10 +25,18 @@ __license__ = "GPL-3.0-or-later"
 import os
 import re
 import sys
+import time
 
 from libopensesame.exceptions import OSException
 from libopensesame.oslogging import oslogger
 from ..radboudbox_item import RadboudboxItem, end_background_timing
+
+# (s) a BITSI 2018 restarts 0.6 s after its port was closed, e.g. by the
+# previous run, and is then gone for 0.4 s (measured)
+GONE_TIMEOUT = 2
+GONE_INTERVAL = 0.05
+# When the box goes away just while it is opened
+OPEN_ATTEMPTS = 3
 
 # USB vendor ids of the boards in the buttonboxes: FTDI (USB UART of the
 # Arduino Duemilanove, BITSI 2015), Arduino and Teensy (BITSI 2018)
@@ -288,6 +296,13 @@ def usb_port_info():
                                      usb_info.get(os.path.realpath(port)))
 
 
+def port_exists(port):
+    """Whether the computer has this port now. Windows has no file for it."""
+    from serial.tools import list_ports
+    return os.path.exists(port) or any(
+        info.device.upper() == port.upper() for info in list_ports.comports())
+
+
 def read_latency_timer(info):
     """Returns the latency timer (ms) of an FTDI port and where it is set,
     or None for the timer when it can't be read.
@@ -531,15 +546,44 @@ class RadboudboxInit(RadboudboxItem):
             'radboudbox_collect_buttons_bg_wait or _bg_stop item ended it, '
             'so its responses may be missing from the log file')
 
+    def _wait_for_port(self, serial_list):
+        """Returns the port of the box, which can be restarting now."""
+        end = time.monotonic() + GONE_TIMEOUT
+        while True:
+            last = time.monotonic() > end
+            if self.port is not None:
+                # Still gone after this: opening it says so
+                if last or port_exists(self.port):
+                    return self.port
+            else:
+                try:
+                    return self._find_port(serial_list())
+                except OSException:
+                    if last:
+                        raise
+            time.sleep(GONE_INTERVAL)
+
     def _open(self):
+        for _ in range(OPEN_ATTEMPTS - 1):
+            try:
+                return self._open_port()
+            except ConnectionError as e:
+                oslogger.debug(f'Opening the box again: {e}')
+        try:
+            return self._open_port()
+        except ConnectionError as e:
+            raise OSException(str(e)) from e
+
+    def _open_port(self):
+        """Opens the box and checks it. Raises a ConnectionError when the box
+        goes away meanwhile.
+        """
         try:
             from rusocsci import buttonbox, extended, utils
         except ImportError as e:
             raise OSException('The RuSocSci package could not be imported. '
                               'Please install it: pip install rusocsci') from e
-        port = self.port
-        if port is None:
-            port = self._find_port(utils.serialList())
+        port = self._wait_for_port(utils.serialList)
         # rusocsci reads the ID string of the box, but doesn't keep it
         id_strings = []
         open_port = utils.open
@@ -555,8 +599,8 @@ class RadboudboxInit(RadboudboxItem):
             else:
                 radboudbox = buttonbox.Buttonbox(id=self.id, port=port)
         except Exception as e:
-            raise OSException(f'Could not access the Radboud Buttonbox on '
-                              f'port {port}: {e}') from e
+            raise ConnectionError(f'Could not access the Radboud Buttonbox '
+                                  f'on port {port}: {e}') from e
         finally:
             utils.open = open_port
         # rusocsci logs the reason and doesn't raise an exception

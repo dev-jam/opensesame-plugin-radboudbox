@@ -30,7 +30,9 @@ __license__ = "GPL-3.0-or-later"
 
 # Buttons: upper case is a press, lower case its release
 BUTTONS = 'ABCDEFGH'
-# The highest debounce time (ms)
+# The default and the highest debounce time (ms). The bounces that were
+# measured are 2 to 3 ms apart, the shortest real press took 32 ms
+DEBOUNCE_TIME_DEFAULT = 10
 DEBOUNCE_TIME_MAX = 100
 
 

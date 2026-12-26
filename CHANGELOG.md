@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
-- added: *Debounce time* of the init item: drops the bounces of a button within this time (ms), also when they come after the item that took the press. The default is 0, off, as before; 10 is a good value. With a debounce time, the variable bounces_[item name] of the collect buttons items is the number of bounces that were dropped
+- added: *Debounce time* of the init item: drops the bounces of a button within this time (ms), also when they come after the item that took the press. The default is 10, also in experiments that were made with an earlier version; 0 is off, as before. With a debounce time, the variable bounces_[item name] of the collect buttons items is the number of bounces that were dropped
 - fixed: an experiment that started at the moment that a BITSI 2018 was just back after its restart could still stop with "Could not open port": init now tries again for up to 2 s
 - readme: a button also bounces when it is released
 

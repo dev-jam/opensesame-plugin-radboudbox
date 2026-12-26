@@ -30,7 +30,8 @@ import time
 from libopensesame.exceptions import OSException
 from libopensesame.oslogging import oslogger
 from ..button_reader import ButtonReader
-from ..debounce import DEBOUNCE_TIME_MAX, is_debounce_time
+from ..debounce import (DEBOUNCE_TIME_DEFAULT, DEBOUNCE_TIME_MAX,
+                        is_debounce_time)
 from ..radboudbox_item import RadboudboxItem, end_background_timing
 
 # (s) a BITSI 2018 restarts 0.6 s after its port was closed, e.g. by the
@@ -554,7 +555,7 @@ class RadboudboxInit(RadboudboxItem):
         self.var.id = 'autodetect'
         self.var.port = 'autodetect'
         self.var.extended_mode = 'yes'
-        self.var.debounce_time = 0
+        self.var.debounce_time = DEBOUNCE_TIME_DEFAULT
         self.var.wrong_port_settings = 'error'
 
     def prepare(self):

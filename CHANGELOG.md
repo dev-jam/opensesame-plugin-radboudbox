@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - fixed: an experiment that started just after another one could stop with "Could not find the Radboud Buttonbox", "Could not open port" or "Could not access the Radboud Buttonbox": a BITSI 2018 restarts 0.6 s after its port was closed, and is then gone for 0.4 s. Init now waits up to 2 s for the box, and opens it again when it goes away while it is opened
 - fixed: with a radboudbox_collect_buttons_bg_wait or radboudbox_collect_buttons_bg_stop item at the start of the next cycle of a loop (e.g. with run if), a button stopped the experiment with "Collecting buttons in the background failed: unsupported operand type(s) for -: 'float' and 'NoneType'", because the start item had been prepared for its next run already. Each registration now keeps the onset, the correct response and the other settings of its own run
 - changed: in dummy mode with empty *Allowed responses*, only the keys A to H, S and V are responses, as the box sends only these; before, any key was
+- changed: on Windows, two devices with the same COM port number are an error, and so is a box whose COM port number was changed while its port doesn't exist yet under the new number (disconnect and connect the box, or restart the computer); before, the second one only gave "Could not open port"
+- changed: the error for a port that can't be opened lists the serial ports of the computer
 
 ## [7.1.4] - 2026-11-29
 

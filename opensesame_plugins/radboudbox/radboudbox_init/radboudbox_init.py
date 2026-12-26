@@ -77,6 +77,9 @@ FIFO_SETTING_NAMES = {'ForceFifoEnable': 'Use FIFO buffers',
 # registry: its default (Use FIFO buffers on, buffers High)
 FIFO_SETTING_DEFAULTS = {'ForceFifoEnable': 1, 'RxFIFO': 14, 'TxFIFO': 16}
 
+# The ports that the drivers made
+REGISTRY_SERIALCOMM = r'HARDWARE\DEVICEMAP\SERIALCOMM'
+
 # Our lab setting for the buttonbox port on Windows: COM1-COM9
 COM_NUMBER_MAX = 9
 
@@ -205,6 +208,24 @@ MODE_BUTTONS = ('BITSI 2015 (Duemilanove): A+H simple, B+H extended; '
                 'BITSI 2018 (Teensy): A+E simple, B+E extended')
 
 
+# Windows: the name of a port in the registry, that the Device Manager and
+# pyserial show, isn't always a port that exists
+PORT_NAME_TWICE = (
+    'More than one device has the port name {port}:\n\n'
+    '{devices}\n\n'
+    'Windows can open only one of them. Give each its own COM port below 10 '
+    'in:\n\n'
+    '    Device Manager > Ports (COM & LPT) > (the device) > Port Settings > '
+    'Advanced\n\n'
+    'Then restart the computer.')
+PORT_NOT_ACTIVE = (
+    'Windows shows the Radboud Buttonbox as {port}, but there is no port with '
+    'that name. This happens after its COM port number was changed, or when '
+    'another device had the same number.\n\n'
+    'Disconnect the box and connect it again. When that does not help, '
+    'restart the computer.')
+
+
 def com_number(port):
     """Returns the number of a Windows COM port (COM12 or \\\\.\\COM12),
     or None for another name.
@@ -301,6 +322,40 @@ def port_exists(port):
     from serial.tools import list_ports
     return os.path.exists(port) or any(
         info.device.upper() == port.upper() for info in list_ports.comports())
+
+
+def devices_with_name(port):
+    """Returns pyserial's information on every device that has this port name:
+    on Windows two boxes can have the same one.
+    """
+    from serial.tools import list_ports
+    number = com_number(port)
+    return [info for info in list_ports.comports()
+            if number is not None and com_number(info.device) == number]
+
+
+def is_inactive_port(port):
+    """Whether Windows shows a device with this port name, while its drivers
+    made no port with that name. False when that can't be read.
+    """
+    if sys.platform != 'win32' or not devices_with_name(port):
+        return False
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,
+                            REGISTRY_SERIALCOMM) as key:
+            names = [winreg.EnumValue(key, i)[1]
+                     for i in range(winreg.QueryInfoKey(key)[1])]
+    except OSError:
+        return False
+    return com_number(port) not in [com_number(str(name)) for name in names]
+
+
+def serial_ports():
+    """The names of all serial ports, for an error."""
+    from serial.tools import list_ports
+    return ', '.join(sorted(info.device for info in
+                            list_ports.comports())) or 'none'
 
 
 def read_latency_timer(info):
@@ -584,6 +639,7 @@ class RadboudboxInit(RadboudboxItem):
             raise OSException('The RuSocSci package could not be imported. '
                               'Please install it: pip install rusocsci') from e
         port = self._wait_for_port(utils.serialList)
+        self._check_port_name(port)
         # rusocsci reads the ID string of the box, but doesn't keep it
         id_strings = []
         open_port = utils.open
@@ -605,8 +661,11 @@ class RadboudboxInit(RadboudboxItem):
             utils.open = open_port
         # rusocsci logs the reason and doesn't raise an exception
         if radboudbox._device is None:
+            if is_inactive_port(port):
+                raise OSException(PORT_NOT_ACTIVE.format(port=port))
             raise OSException(f'Could not open port {port} of the Radboud '
-                              f'Buttonbox, see the log for the reason')
+                              f'Buttonbox, see the log for the reason. Serial '
+                              f'ports of this computer: {serial_ports()}')
         id_string = id_strings[0] if id_strings else None
         self.experiment.radboudbox_id_string = id_string
         self._log('id_string', id_string)
@@ -617,6 +676,15 @@ class RadboudboxInit(RadboudboxItem):
             radboudbox.close()
             raise
         return radboudbox
+
+    def _check_port_name(self, port):
+        """Two devices with one COM number: another box could be opened."""
+        devices = devices_with_name(port)
+        if len(devices) > 1:
+            raise OSException(PORT_NAME_TWICE.format(
+                port=port, devices='\n'.join(
+                    f'    {info.description}, {info.hwid}'
+                    for info in devices)))
 
     def _check_mode(self, id_string):
         """Checks that the box is in the mode of the init item, with the ID

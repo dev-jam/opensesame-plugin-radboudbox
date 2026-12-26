@@ -51,7 +51,7 @@ controls = [
         "info": "error: stop; warning: go on, logged"
     }, {
         "type": "text",
-        "label": "<small><b>Note:</b> Radboudbox init item at the begin of the experiment is needed for initialization of the buttonbox</small>"
+        "label": "<small><b>Note:</b> put this item at the start of the experiment, once</small>"
     }, {
         "type": "text",
         "label": f"<small>Radboud Buttonbox version {__version__}</small>"

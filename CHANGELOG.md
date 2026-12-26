@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - changed: in dummy mode with empty *Allowed responses*, only the keys A to H, S and V are responses, as the box sends only these; before, any key was
 - changed: on Windows, two devices with the same COM port number are an error, and so is a box whose COM port number was changed while its port doesn't exist yet under the new number (disconnect and connect the box, or restart the computer); before, the second one only gave "Could not open port"
 - changed: the error for a port that can't be opened lists the serial ports of the computer
+- changed: the note in the init item says where to put it, instead of that an init item is needed
+- readme: two boxes on one computer, Escape while an item waits for the box, services on Windows
 
 ## [7.1.4] - 2026-11-29
 

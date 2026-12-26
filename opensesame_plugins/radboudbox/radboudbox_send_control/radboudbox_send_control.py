@@ -119,9 +119,9 @@ class RadboudboxSendControl(RadboudboxItem):
                         f"`radboudbox_collect_buttons_bg_start` collects "
                         f"buttons in the background: put it after "
                         f"`radboudbox_collect_buttons_bg_wait`")
-                self.experiment.radboudbox.clearEvents()
+                self._flush_input()
             if flush:
-                self.experiment.radboudbox.clearEvents()
+                self._flush_input()
             for value in value_list:
                 self.experiment.radboudbox.send(value)
         self.set_item_onset()

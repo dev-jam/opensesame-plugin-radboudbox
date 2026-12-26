@@ -31,10 +31,8 @@ from libopensesame.oslogging import oslogger
 from openexp.keyboard import Keyboard
 
 from . import background_timing
+from .button_reader import STOP_POLL_TIME, read_button
 
-# Seconds that the background collection waits for the box per call, so
-# that a bg stop item ends it within this time
-STOP_POLL_TIME = 0.01
 # What the box sends: presses, releases, sound key and voice key
 RESPONSES = 'ABCDEFGHabcdefghSV'
 # Holder name of the background collection in the timing protection that
@@ -67,6 +65,14 @@ class RadboudboxItem(Item):
             raise OSException('You should have one instance of `radboudbox_init` at the start of your experiment')
         self.dummy_mode = self.experiment.radboudbox_dummy_mode == 'yes'
         self.verbose = self.experiment.radboudbox_verbose == 'yes'
+        self._reader = self.experiment.radboudbox_button_reader
+
+    def _flush_input(self):
+        """Drops the characters of the box that arrived until now."""
+        if self._reader is None:
+            self.experiment.radboudbox.clearEvents()
+        else:
+            self._reader.flush()
 
     def _show_message(self, message):
         oslogger.debug(message)
@@ -198,6 +204,10 @@ class RadboudboxResponseItem(RadboudboxItem, BaseResponseItem):
                 if remaining <= 0:
                     break
             response, t1 = wait_next(remaining)
+        self._process_responses(responses, t1)
+
+    def _process_responses(self, responses, t1):
+        """t1: when the wait ended, for the item without a response."""
         # The first response is the response of the item
         self.process_response(responses[0] if responses else (None, t1))
         self._log_responses(responses)
@@ -236,6 +246,9 @@ class RadboudboxResponseItem(RadboudboxItem, BaseResponseItem):
         it is read. With flush, the first wait flushes the input. With a
         stop_event (background), the wait ends when it is set.
         """
+        if self._reader is not None:
+            self._wait_debounced(stop_event, flush)
+            return
         if self._timeout is None:
             timeout = float('inf')
         else:
@@ -249,6 +262,26 @@ class RadboudboxResponseItem(RadboudboxItem, BaseResponseItem):
                 float('inf') if remaining is None else remaining / 1000,
                 flush=False))
 
+    def _wait_debounced(self, stop_event, flush):
+        """_wait_buttons() with a debounce time."""
+        reader = self._reader
+        if flush:
+            reader.flush()
+        end = float('inf')
+        if self._timeout is not None:
+            end = self.clock.time() + self._timeout
+        responses = []
+        while True:
+            response, t1 = reader.wait(end, self._allowed_responses,
+                                       stop_event)
+            if response is None:
+                break
+            responses.append((response, t1))
+            if len(responses) == self._number_of_responses:
+                break
+        self._process_responses(responses, t1)
+        self.experiment.var.set(f'bounces_{self.name}', reader.bounces)
+
     def _wait_stoppable(self, timeout, flush, stop_event):
         """_wait_button() in steps of STOP_POLL_TIME, until a button,
         the timeout or stop_event. A button that comes during a step ends
@@ -259,29 +292,17 @@ class RadboudboxResponseItem(RadboudboxItem, BaseResponseItem):
             rest = end - time.monotonic()
             if rest <= 0:
                 break
-            response, t1 = self._wait_button(min(rest, STOP_POLL_TIME), flush)
+            response, t1 = self._wait_button(min(rest, STOP_POLL_TIME / 1000),
+                                             flush)
             flush = False
             if response is not None:
                 return response, t1
         return None, self.clock.time()
 
     def _wait_button(self, timeout, flush):
-        try:
-            response = self.experiment.radboudbox.waitButtons(
-                maxWait=timeout, buttonList=self._allowed_responses,
-                flush=flush)
-        except UnboundLocalError:
-            # rusocsci 0.9.2 raises this when the timeout has passed before
-            # its first read (its loop never runs): no response
-            response = None
-        except ValueError as e:
-            # Or pyserial's, when the timeout passes between rusocsci's
-            # check and its setting of the read timeout (negative)
-            if not str(e).startswith('Not a valid timeout'):
-                raise
-            response = None
-        t1 = self.clock.time()
-        return (response[0] if response else None), t1
+        response = read_button(self.experiment.radboudbox, timeout,
+                               self._allowed_responses, flush)
+        return response, self.clock.time()
 
 
 class RadboudboxBackgroundControlItem(RadboudboxItem):

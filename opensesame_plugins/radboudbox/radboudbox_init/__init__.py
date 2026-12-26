@@ -40,6 +40,12 @@ controls = [
         "name": "checkbox_extended",
         "info": "Must match the mode of the box; needed for Send Control"
     }, {
+        "type": "line_edit",
+        "var": "debounce_time",
+        "label": "Debounce time (ms)",
+        "name": "line_edit_debounce_time",
+        "info": "Drops bounces of the buttons within this time, 0 = off"
+    }, {
         "type": "combobox",
         "var": "wrong_port_settings",
         "label": "Wrong port settings",

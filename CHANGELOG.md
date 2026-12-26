@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+- added: *Debounce time* of the init item: drops the bounces of a button within this time (ms), also when they come after the item that took the press. The default is 0, off, as before; 10 is a good value. With a debounce time, the variable bounces_[item name] of the collect buttons items is the number of bounces that were dropped
+
 ## [7.2.0] - 2026-12-26
 
 - fixed: an experiment that started just after another one could stop with "Could not find the Radboud Buttonbox", "Could not open port" or "Could not access the Radboud Buttonbox": a BITSI 2018 restarts 0.6 s after its port was closed, and is then gone for 0.4 s. Init now waits up to 2 s for the box, and opens it again when it goes away while it is opened

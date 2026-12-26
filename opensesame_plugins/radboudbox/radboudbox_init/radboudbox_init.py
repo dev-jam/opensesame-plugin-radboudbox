@@ -29,6 +29,8 @@ import time
 
 from libopensesame.exceptions import OSException
 from libopensesame.oslogging import oslogger
+from ..button_reader import ButtonReader
+from ..debounce import DEBOUNCE_TIME_MAX, is_debounce_time
 from ..radboudbox_item import RadboudboxItem, end_background_timing
 
 # (s) a BITSI 2018 restarts 0.6 s after its port was closed, e.g. by the
@@ -546,6 +548,7 @@ class RadboudboxInit(RadboudboxItem):
         self.var.id = 'autodetect'
         self.var.port = 'autodetect'
         self.var.extended_mode = 'yes'
+        self.var.debounce_time = 0
         self.var.wrong_port_settings = 'error'
 
     def prepare(self):
@@ -559,6 +562,9 @@ class RadboudboxInit(RadboudboxItem):
                 self._stop_background_collection)
             return
         self.experiment.radboudbox = self._open()
+        if self.debounce_time:
+            self.experiment.radboudbox_button_reader = ButtonReader(
+                self.experiment.radboudbox, self.clock, self.debounce_time)
         self.clock.sleep(4000)
         self.experiment.cleanup_functions.append(self.close)
 
@@ -972,6 +978,11 @@ class RadboudboxInit(RadboudboxItem):
             raise OSException(f"Wrong port settings should be 'error' or "
                               f"'warning', not '{wrong_port_settings}'")
         self.wrong_port_settings = wrong_port_settings
+        self.debounce_time = self.var.debounce_time
+        if not is_debounce_time(self.debounce_time):
+            raise OSException(f"Debounce time should be a number from 0 (off) "
+                              f"to {DEBOUNCE_TIME_MAX} ms, not "
+                              f"'{self.debounce_time}'")
         self.dummy_mode = dummy_mode == 'yes'
         self.extended_mode = extended_mode == 'yes'
         self.verbose = verbose == 'yes'
@@ -983,6 +994,8 @@ class RadboudboxInit(RadboudboxItem):
         self.experiment.radboudbox_get_buttons = None
         # 1 while a bg start item collects without end (only bg stop ends it)
         self.experiment.radboudbox_get_buttons_infinite = 0
+        # The ButtonReader, when there is a debounce time
+        self.experiment.radboudbox_button_reader = None
         self.experiment.radboudbox_id_string = None
         self.experiment.radboudbox_latency_timer = None
         self.experiment.radboudbox_fifo_settings = None

@@ -39,6 +39,8 @@ GONE_TIMEOUT = 2
 GONE_INTERVAL = 0.05
 # When the box goes away just while it is opened
 OPEN_ATTEMPTS = 3
+# (s) between attempts to open a port that is there, but can't be opened
+OPEN_INTERVAL = 0.2
 
 # USB vendor ids of the boards in the buttonboxes: FTDI (USB UART of the
 # Arduino Duemilanove, BITSI 2015), Arduino and Teensy (BITSI 2018)
@@ -540,6 +542,10 @@ def read_fifo_settings_windows(info):
     return settings
 
 
+class _NotOpened(Exception):
+    """The port is there, but could not be opened."""
+
+
 class RadboudboxInit(RadboudboxItem):
 
     def reset(self):
@@ -625,19 +631,28 @@ class RadboudboxInit(RadboudboxItem):
             time.sleep(GONE_INTERVAL)
 
     def _open(self):
-        for _ in range(OPEN_ATTEMPTS - 1):
+        attempts = 0
+        end = None
+        while True:
             try:
                 return self._open_port()
             except ConnectionError as e:
+                attempts += 1
+                if attempts == OPEN_ATTEMPTS:
+                    raise OSException(str(e)) from e
                 oslogger.debug(f'Opening the box again: {e}')
-        try:
-            return self._open_port()
-        except ConnectionError as e:
-            raise OSException(str(e)) from e
+            except _NotOpened as e:
+                # A box that is just back after its restart can't be opened
+                # yet for a moment
+                if end is None:
+                    end = time.monotonic() + GONE_TIMEOUT
+                elif time.monotonic() > end:
+                    raise OSException(str(e)) from e
+                time.sleep(OPEN_INTERVAL)
 
     def _open_port(self):
         """Opens the box and checks it. Raises a ConnectionError when the box
-        goes away meanwhile.
+        goes away meanwhile, and _NotOpened when it can't be opened.
         """
         try:
             from rusocsci import buttonbox, extended, utils
@@ -668,10 +683,10 @@ class RadboudboxInit(RadboudboxItem):
         # rusocsci logs the reason and doesn't raise an exception
         if radboudbox._device is None:
             if is_inactive_port(port):
-                raise OSException(PORT_NOT_ACTIVE.format(port=port))
-            raise OSException(f'Could not open port {port} of the Radboud '
-                              f'Buttonbox, see the log for the reason. Serial '
-                              f'ports of this computer: {serial_ports()}')
+                raise _NotOpened(PORT_NOT_ACTIVE.format(port=port))
+            raise _NotOpened(f'Could not open port {port} of the Radboud '
+                             f'Buttonbox, see the log for the reason. Serial '
+                             f'ports of this computer: {serial_ports()}')
         id_string = id_strings[0] if id_strings else None
         self.experiment.radboudbox_id_string = id_string
         self._log('id_string', id_string)
